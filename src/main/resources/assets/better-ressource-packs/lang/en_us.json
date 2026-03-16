@@ -1,0 +1,19 @@
+{
+  "screen.better-ressource-packs.modrinth.title": "Modrinth Resource Packs",
+  "screen.better-ressource-packs.modrinth.open_browser": "Find a New Pack",
+  "screen.better-ressource-packs.modrinth.search": "Search",
+  "screen.better-ressource-packs.modrinth.search_hint": "Search resource packs...",
+  "screen.better-ressource-packs.modrinth.double_click_hint": "Double click on a pack to download it!",
+  "screen.better-ressource-packs.modrinth.download_button": "Download: %s",
+  "screen.better-ressource-packs.modrinth.download_short": "Download",
+  "screen.better-ressource-packs.modrinth.no_description": "No description available.",
+  "screen.better-ressource-packs.modrinth.status.ready": "Search Modrinth for resource packs compatible with this Minecraft version.",
+  "screen.better-ressource-packs.modrinth.status.loading_initial": "Loading resource packs...",
+  "screen.better-ressource-packs.modrinth.status.loading_more": "Loading more resource packs...",
+  "screen.better-ressource-packs.modrinth.status.searching": "Searching Modrinth...",
+  "screen.better-ressource-packs.modrinth.status.results": "Found %s matching packs.",
+  "screen.better-ressource-packs.modrinth.status.no_results": "No matching packs found.",
+  "screen.better-ressource-packs.modrinth.status.downloading": "Downloading %s...",
+  "screen.better-ressource-packs.modrinth.status.downloaded": "Downloaded %s. Close and reopen Resource Packs if it does not appear yet.",
+  "screen.better-ressource-packs.modrinth.status.failed": "Request failed: %s"
+}
