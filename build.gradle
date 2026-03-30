@@ -10,6 +10,19 @@ base {
 	archivesName = project.archives_base_name
 }
 
+loom {
+	// 26.1 jars are distributed unobfuscated and currently have no intermediary/mojmap artifacts.
+	noIntermediateMappings()
+	runs {
+		configureEach {
+			property("fabric.runtimeMappingNamespace", "named")
+			property("fabric.defaultModDistributionNamespace", "named")
+			vmArg("-Dfabric.runtimeMappingNamespace=named")
+			vmArg("-Dfabric.defaultModDistributionNamespace=named")
+		}
+	}
+}
+
 repositories {
 	// Add repositories to retrieve artifacts from in here.
 	// You should only use this when depending on other mods because
@@ -21,7 +34,9 @@ repositories {
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
+	mappings loom.layered {
+		mappings file("mappings/noop-26.1.tiny")
+	}
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
@@ -45,11 +60,6 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 java {
-	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-	// if it is present.
-	// If you remove this line, sources will not be generated.
-	withSourcesJar()
-
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
 }

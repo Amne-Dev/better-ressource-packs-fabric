@@ -32,7 +32,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
@@ -57,7 +57,6 @@ public final class ModrinthPackBrowserScreen extends Screen {
     private static final long ENTRY_DOUBLE_CLICK_WINDOW_MS = 350L;
     private static final String DOWNLOADED_PROJECTS_CACHE_FILE = ".better-ressource-packs-downloaded-projects.txt";
     private static final String DOWNLOADED_FILES_CACHE_FILE = ".better-ressource-packs-downloaded-files.txt";
-    private static final Item LOADING_INDICATOR_ITEM = resolveLoadingIndicatorItem();
     private static final Class<?> RESOURCE_ID_CLASS = resolveResourceIdClass();
     private static final Object GUI_TEXTURED_PIPELINE = resolveGuiTexturedPipeline();
     private static final HttpClient ICON_HTTP_CLIENT = HttpClient.newBuilder()
@@ -169,24 +168,24 @@ public final class ModrinthPackBrowserScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderMenuBackground(guiGraphics);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.extractMenuBackground(guiGraphics);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
 
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
+        guiGraphics.centeredText(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
         int statusX = 12;
         int statusY = this.height - STATUS_Y_MARGIN;
         if (this.working) {
-            guiGraphics.renderItem(this.getLoadingIndicator(), statusX, statusY - 2);
+            guiGraphics.item(this.getLoadingIndicator(), statusX, statusY - 2);
             statusX += 20;
         }
-        guiGraphics.drawString(this.font, this.status, statusX, statusY, 0xFFC8C8C8, false);
-        guiGraphics.drawCenteredString(
+        guiGraphics.text(this.font, this.status, statusX, statusY, 0xFFC8C8C8, false);
+        guiGraphics.centeredText(
             this.font,
             Component.translatable("screen.better-ressource-packs.modrinth.double_click_hint"),
             this.width / 2,
             this.height - 20,
-            0xFFB0B0B0
+            0xFFFF5555
         );
     }
 
@@ -351,7 +350,16 @@ public final class ModrinthPackBrowserScreen extends Screen {
         if (!this.loadingIndicator.isEmpty()) {
             return this.loadingIndicator;
         }
-        this.loadingIndicator = new ItemStack(LOADING_INDICATOR_ITEM);
+
+        // On 26.1 the item holder components may not be bound yet during very early screen rendering.
+        // Build the indicator stack lazily and fail soft if components are not ready yet.
+        try {
+            Item item = resolveLoadingIndicatorItem();
+            this.loadingIndicator = item.getDefaultInstance();
+        } catch (Throwable ignored) {
+            this.loadingIndicator = ItemStack.EMPTY;
+        }
+
         return this.loadingIndicator;
     }
 
@@ -642,7 +650,7 @@ public final class ModrinthPackBrowserScreen extends Screen {
         return parseResourceId("better-ressource-packs:modrinth/" + safePath);
     }
 
-    private void renderProjectIcon(GuiGraphics guiGraphics, ModrinthApi.ModrinthProject project, int x, int y, int size) {
+    private void renderProjectIcon(GuiGraphicsExtractor guiGraphics, ModrinthApi.ModrinthProject project, int x, int y, int size) {
         IconTexture iconTexture = this.projectIcons.get(project.projectId());
         if (iconTexture != null && blitTexture(guiGraphics, iconTexture, x, y, size)) {
             return;
@@ -650,7 +658,7 @@ public final class ModrinthPackBrowserScreen extends Screen {
 
         this.requestProjectIcon(project);
         guiGraphics.fill(x, y, x + size, y + size, 0xFF252525);
-        guiGraphics.renderItem(this.getLoadingIndicator(), x + (size - 16) / 2, y + (size - 16) / 2);
+        guiGraphics.item(this.getLoadingIndicator(), x + (size - 16) / 2, y + (size - 16) / 2);
     }
 
     private static Item resolveLoadingIndicatorItem() {
@@ -745,7 +753,7 @@ public final class ModrinthPackBrowserScreen extends Screen {
         invokeCompatibleMethod(client.getTextureManager(), "release", textureId);
     }
 
-    private static boolean blitTexture(GuiGraphics guiGraphics, IconTexture iconTexture, int x, int y, int size) {
+    private static boolean blitTexture(GuiGraphicsExtractor guiGraphics, IconTexture iconTexture, int x, int y, int size) {
         if (guiGraphics == null || iconTexture == null || iconTexture.textureId() == null) {
             return false;
         }
@@ -1030,26 +1038,8 @@ public final class ModrinthPackBrowserScreen extends Screen {
             return Component.literal(this.project.title() + ". " + this.project.description());
         }
 
-        public void render(
-            GuiGraphics guiGraphics,
-            int index,
-            int rowY,
-            int rowX,
-            int rowWidth,
-            int rowHeight,
-            int mouseX,
-            int mouseY,
-            boolean hovered,
-            float partialTick
-        ) {
-            this.lastRowX = rowX;
-            this.lastRowY = rowY;
-            this.lastRowWidth = rowWidth;
-            this.lastRowHeight = rowHeight;
-            this.renderRow(guiGraphics, rowX, rowY, rowWidth, rowHeight, mouseX, mouseY, hovered, partialTick);
-        }
-
-        public void renderContent(GuiGraphics guiGraphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+        @Override
+        public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
             int rowX = invokeIntMethodIfPresent(this, "getContentX", this.lastRowX);
             int rowY = invokeIntMethodIfPresent(this, "getContentY", this.lastRowY);
             int rowWidth = invokeIntMethodIfPresent(this, "getContentWidth", this.lastRowWidth);
@@ -1062,7 +1052,7 @@ public final class ModrinthPackBrowserScreen extends Screen {
         }
 
         private void renderRow(
-            GuiGraphics guiGraphics,
+            GuiGraphicsExtractor guiGraphics,
             int rowX,
             int rowY,
             int rowWidth,
@@ -1092,13 +1082,13 @@ public final class ModrinthPackBrowserScreen extends Screen {
             boolean alreadyDownloaded = ModrinthPackBrowserScreen.this.isProjectDownloaded(this.project);
             String title = ModrinthPackBrowserScreen.this.font.plainSubstrByWidth(this.project.title(), textWidth);
             int titleColor = alreadyDownloaded ? 0xFF55FF55 : 0xFFFFFFFF;
-            guiGraphics.drawString(ModrinthPackBrowserScreen.this.font, title, textX, rowY + 8, titleColor, false);
+            guiGraphics.text(ModrinthPackBrowserScreen.this.font, title, textX, rowY + 8, titleColor, false);
 
             String description = this.project.description().isBlank()
                 ? Component.translatable("screen.better-ressource-packs.modrinth.no_description").getString()
                 : this.project.description();
             String shortDescription = ModrinthPackBrowserScreen.this.font.plainSubstrByWidth(description, textWidth);
-            guiGraphics.drawString(ModrinthPackBrowserScreen.this.font, shortDescription, textX, rowY + 24, 0xFFA6A6A6, false);
+            guiGraphics.text(ModrinthPackBrowserScreen.this.font, shortDescription, textX, rowY + 24, 0xFFA6A6A6, false);
         }
     }
 
